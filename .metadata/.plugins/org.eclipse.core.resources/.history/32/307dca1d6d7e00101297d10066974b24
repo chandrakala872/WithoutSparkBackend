@@ -1,0 +1,145 @@
+//package com.demo.controller;
+//
+//import org.springframework.beans.factory.annotation.Autowired;
+//import org.springframework.messaging.simp.SimpMessagingTemplate;
+//import org.springframework.stereotype.Controller;
+//
+//import com.demo.dto.MigrationProgress;
+//
+//import org.slf4j.Logger;
+//import org.slf4j.LoggerFactory;
+//@Controller
+//public class MigrationProgressController {
+//	  private static final Logger logger = LoggerFactory.getLogger(MigrationProgressController.class);
+//    @Autowired
+//    private SimpMessagingTemplate messagingTemplate;
+//
+//    public void sendProgressUpdate(String database, String collection, 
+//                                  int transferred, int total, String status) {
+//        try {
+//    	MigrationProgress progress = new MigrationProgress(
+//            database, 
+//            collection, 
+//            transferred, 
+//            total, 
+//            status
+//        );
+//        
+//        messagingTemplate.convertAndSend(
+//            "/topic/migration-progress", 
+//            progress
+//        );
+//        }catch (Exception e) {
+//            logger.error("Failed to send progress update", e);
+//        }
+//    }
+//    }
+
+//package com.demo.controller;
+//
+//import org.springframework.beans.factory.annotation.Autowired;
+//import org.springframework.messaging.simp.SimpMessagingTemplate;
+//import org.springframework.stereotype.Controller;
+//
+//import com.demo.dto.MigrationProgress;
+//
+//import org.slf4j.Logger;
+//import org.slf4j.LoggerFactory;
+//
+//@Controller
+//public class MigrationProgressController {
+//    private static final Logger logger = LoggerFactory.getLogger(MigrationProgressController.class);
+//
+//    @Autowired
+//    private SimpMessagingTemplate messagingTemplate;
+//
+//    public void sendProgressUpdate(String database, String collection, 
+//                                  int transferred, int total, String status) {
+//        try {
+//            MigrationProgress progress = new MigrationProgress(
+//                database, 
+//                collection, 
+//                transferred, 
+//                total, 
+//                status
+//            );
+//        
+//            messagingTemplate.convertAndSend(
+//                "/topic/migration-progress", 
+//                progress
+//            );
+//        } catch (Exception e) {
+//            logger.error("Failed to send progress update", e);
+//        }
+//    }
+//}
+//
+
+
+package com.demo.controller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Controller;
+
+import com.demo.dto.MigrationProgress;
+import com.demo.util.MigrationTimer;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+@Controller
+public class MigrationProgressController {
+    private static final Logger logger = LoggerFactory.getLogger(MigrationProgressController.class);
+    private final MigrationTimer migrationTimer = new MigrationTimer();
+
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
+
+    public void startMigrationTimer() {
+        migrationTimer.start();
+    }
+    
+    public void stopMigrationTimer() {
+        migrationTimer.stop();
+    }
+    
+    public void resetMigrationTimer() {
+        migrationTimer.reset();
+    }
+
+    public void sendProgressUpdate(String database, String collection, 
+                                  int transferred, int total, String status) {
+        try {
+            long elapsedSeconds = migrationTimer.getElapsedSeconds();
+            double docsPerSecond = migrationTimer.getDocumentsPerSecond(transferred);
+            String estimatedTimeRemaining = migrationTimer.getEstimatedTimeRemaining(transferred, total);
+            String elapsedTimeFormatted = migrationTimer.getFormattedElapsedTime();
+            
+            MigrationProgress progress = new MigrationProgress(
+                database, 
+                collection, 
+                transferred, 
+                total, 
+                status,
+                elapsedSeconds,
+                docsPerSecond,
+                estimatedTimeRemaining,
+                elapsedTimeFormatted
+            );
+        
+            messagingTemplate.convertAndSend("/topic/migration-progress", progress);
+        } catch (Exception e) {
+            logger.error("Failed to send progress update", e);
+        }
+    }
+    
+    public void sendMigrationComplete(String database, String collection, int totalDocuments) {
+        stopMigrationTimer();
+        sendProgressUpdate(database, collection, totalDocuments, totalDocuments, "COMPLETED");
+    }
+    
+    public void sendMigrationError(String database, String collection, String errorMessage) {
+        sendProgressUpdate(database, collection, 0, 0, "ERROR: " + errorMessage);
+    }
+}

@@ -1,0 +1,68 @@
+package com.demo.util;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+
+public class MigrationTimer {
+    private LocalDateTime startTime;
+    private LocalDateTime endTime;
+    
+    public void start() {
+        this.startTime = LocalDateTime.now();
+        this.endTime = null;
+    }
+    
+    public void stop() {
+        this.endTime = LocalDateTime.now();
+    }
+    
+    public long getElapsedSeconds() {
+        if (startTime == null) return 0;
+        LocalDateTime end = endTime != null ? endTime : LocalDateTime.now();
+        return Duration.between(startTime, end).getSeconds();
+    }
+    
+    public double getDocumentsPerSecond(int transferredDocuments) {
+        long seconds = getElapsedSeconds();
+        return seconds > 0 ? (double) transferredDocuments / seconds : 0;
+    }
+    
+    public String getEstimatedTimeRemaining(int transferred, int total) {
+        if (transferred <= 0 || transferred >= total) return "N/A";
+        
+        double docsPerSecond = getDocumentsPerSecond(transferred);
+        if (docsPerSecond <= 0) return "Calculating...";
+        
+        int remaining = total - transferred;
+        long secondsRemaining = (long) (remaining / docsPerSecond);
+        
+        return formatDuration(secondsRemaining);
+    }
+    
+    public String getFormattedElapsedTime() {
+        return formatDuration(getElapsedSeconds());
+    }
+    
+    private String formatDuration(long seconds) {
+        if (seconds < 60) {
+            return seconds + "s";
+        } else if (seconds < 3600) {
+            long minutes = seconds / 60;
+            long remainingSeconds = seconds % 60;
+            return minutes + "m " + remainingSeconds + "s";
+        } else {
+            long hours = seconds / 3600;
+            long minutes = (seconds % 3600) / 60;
+            return hours + "h " + minutes + "m";
+        }
+    }
+    
+    public boolean isRunning() {
+        return startTime != null && endTime == null;
+    }
+    
+    public void reset() {
+        startTime = null;
+        endTime = null;
+    }
+}

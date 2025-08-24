@@ -1,0 +1,154 @@
+//package com.demo.service;
+//
+//
+//
+//import org.springframework.beans.factory.annotation.Autowired;
+//import org.springframework.messaging.simp.SimpMessagingTemplate;
+//import org.springframework.stereotype.Service;
+//
+//import java.util.HashMap;
+//import java.util.List;
+//import java.util.Map;
+//
+//@Service
+//public class CollectionService {
+//
+//    @Autowired
+//    private SimpMessagingTemplate messagingTemplate;
+//
+//    // This is a dummy method to simulate data migration
+//    public void migrateDataWithProgress() throws InterruptedException {
+//        // Simulate source data
+//        List<String> sourceData = List.of("doc1", "doc2", "doc3", "doc4", "doc5");
+//        int totalCount = sourceData.size();
+//
+//        for (int i = 0; i < totalCount; i++) {
+//            // Simulate data transfer (e.g., Mongo -> Couchbase)
+//            String doc = sourceData.get(i);
+//            // TODO: your actual migration logic here (save to Couchbase)
+//
+//            // Calculate progress
+//            int migratedCount = i + 1;
+//            int percentage = (int) ((migratedCount * 100.0) / totalCount);
+//
+//            // Send progress over WebSocket
+//            Map<String, Object> progressPayload = new HashMap<>();
+//            progressPayload.put("percentage", percentage);
+//            progressPayload.put("migratedCount", migratedCount);
+//            progressPayload.put("totalCount", totalCount);
+//            progressPayload.put("status", migratedCount == totalCount ? "COMPLETED" : "IN_PROGRESS");
+//
+//            messagingTemplate.convertAndSend("/topic/migration-progress", progressPayload);
+//
+//            // Simulate delay (optional)
+//            Thread.sleep(500);
+//        }
+//    }
+//}
+
+package com.demo.service;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Service;
+
+import com.demo.controller.MigrationProgressController;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class CollectionService {
+
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
+    
+    @Autowired
+    private MigrationProgressController progressController;
+
+    public void migrateDataWithProgress() throws InterruptedException {
+        // Start the timer
+        progressController.startMigrationTimer();
+        
+        // Simulate source data
+        List<String> sourceData = List.of("doc1", "doc2", "doc3", "doc4", "doc5");
+        int totalCount = sourceData.size();
+
+        try {
+            for (int i = 0; i < totalCount; i++) {
+                // Simulate data transfer
+                String doc = sourceData.get(i);
+                
+                // Calculate progress
+                int migratedCount = i + 1;
+                
+                // Send progress with timing information
+                progressController.sendProgressUpdate(
+                    "your-database", 
+                    "your-collection", 
+                    migratedCount, 
+                    totalCount, 
+                    "IN_PROGRESS"
+                );
+
+                // Simulate delay
+                Thread.sleep(500);
+            }
+            
+            // Send completion
+            progressController.sendMigrationComplete("your-database", "your-collection", totalCount);
+            
+        } catch (Exception e) {
+            progressController.sendMigrationError("your-database", "your-collection", e.getMessage());
+            throw e;
+        }
+    }
+    
+    // Additional method for your actual MongoDB to Couchbase migration
+    public void migrateCollection(String database, String collection, int batchSize) {
+        progressController.startMigrationTimer();
+        
+        try {
+            // Your actual migration logic here
+            int totalDocuments = getTotalDocumentCount(database, collection);
+            int migratedCount = 0;
+            
+            while (migratedCount < totalDocuments) {
+                // Migrate batch
+                List<Map<String, Object>> batch = getNextBatch(database, collection, migratedCount, batchSize);
+                migrateBatchToCouchbase(batch);
+                migratedCount += batch.size();
+                
+                // Send progress update
+                progressController.sendProgressUpdate(
+                    database, 
+                    collection, 
+                    migratedCount, 
+                    totalDocuments, 
+                    "IN_PROGRESS"
+                );
+            }
+            
+            progressController.sendMigrationComplete(database, collection, totalDocuments);
+            
+        } catch (Exception e) {
+            progressController.sendMigrationError(database, collection, e.getMessage());
+        }
+    }
+    
+    // Placeholder methods for your actual implementation
+    private int getTotalDocumentCount(String database, String collection) {
+        // Implement your MongoDB count logic
+        return 1000;
+    }
+    
+    private List<Map<String, Object>> getNextBatch(String database, String collection, int skip, int limit) {
+        // Implement your MongoDB batch retrieval logic
+        return List.of();
+    }
+    
+    private void migrateBatchToCouchbase(List<Map<String, Object>> batch) {
+        // Implement your Couchbase insertion logic
+    }
+}
