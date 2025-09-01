@@ -95,16 +95,28 @@ public class SecurityConfig {
         http
             .csrf(AbstractHttpConfigurer::disable) // Disable CSRF for WebSocket support
             .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Enable CORS
+//            .authorizeHttpRequests(auth -> auth
+//                .requestMatchers(
+//                    "/ws-migration/**",       // WebSocket endpoints
+//                    "/ws-functions/**",      // Additional WebSocket endpoints
+//                    "/api/transfer/**",      // Your API endpoints
+//                    "/actuator/health",      // Health check
+//                    "/sockjs/**"             // SockJS fallback endpoints
+//                ).permitAll()
+//                .anyRequest().authenticated()
+//            )
+            
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    "/ws-migration/**",       // WebSocket endpoints
-                    "/ws-functions/**",      // Additional WebSocket endpoints
-                    "/api/transfer/**",      // Your API endpoints
-                    "/actuator/health",      // Health check
-                    "/sockjs/**"             // SockJS fallback endpoints
-                ).permitAll()
-                .anyRequest().authenticated()
-            )
+            	    .requestMatchers(
+            	        "/ws-migration/**",       // WebSocket endpoints
+            	        "/ws-functions/**",      // Additional WebSocket endpoints
+            	        "/api/transfer/**",      // Your API endpoints
+            	        "/api/test/**",          // ✅ ADD THIS LINE - Permit test endpoints
+            	        "/actuator/health",      // Health check
+            	        "/sockjs/**"             // SockJS fallback endpoints
+            	    ).permitAll()
+            	    .anyRequest().authenticated()
+            	)
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.decoder(jwtDecoder()))
             )

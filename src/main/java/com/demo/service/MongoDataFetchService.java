@@ -88,4 +88,18 @@ public class MongoDataFetchService {
             throw new MongoException("MongoDB ping failed: " + ex.getMessage(), ex);
         }
     }
+
+    // ✅ ADDED METHOD: Fetch document by ID
+    public Map<String, Object> fetchDocumentById(String dbName, String collectionName, String documentId) {
+        MongoClient mongoClient = mongoConnectionService.getMongoClient();
+        MongoDatabase database = mongoClient.getDatabase(dbName);
+        MongoCollection<Document> collection = database.getCollection(collectionName);
+        
+        Document result = collection.find(new Document("_id", documentId)).first();
+        
+        if (result != null) {
+            return (Map<String, Object>) result;
+        }
+        return null;
+    }
 }
